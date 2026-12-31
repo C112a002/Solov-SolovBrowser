@@ -1,0 +1,17 @@
+name: test
+on:
+  push:
+    paths: ['desktop/**', '.github/workflows/test.yml']
+  pull_request:
+    paths: ['desktop/**']
+jobs:
+  desktop-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run desktop test suite
+        working-directory: desktop
+        run: npm test
