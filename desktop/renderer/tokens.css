@@ -1,0 +1,57 @@
+/* 索洛夫瀏覽器 — 設計變數(基本色票)
+ * 介面(index.html)與內建新分頁頁面(newtab.html)共用。
+ * 使用者在設定裡改的顏色、字型、圓角等,會由程式產生一段 CSS 接在這個檔案後面覆蓋;
+ * 沒有任何自訂時,畫面就是這裡定義的樣子。
+ * lib/theme.js 的 BASE 要和這裡的顏色一致(test/settings.test.js 會檢查)。
+ * 整體保持安靜的灰階,只有「使用中的方塊」用實心強調色標出來。 */
+
+:root {
+  color-scheme: light dark;
+
+  --stage: #e8ebee;
+  --strip: #d6dce1;
+  --bar: #f7f8f9;
+  --field: #ffffff;
+  --hover: rgba(28, 35, 41, 0.08);
+  --press: rgba(28, 35, 41, 0.14);
+  --line: #c3cbd2;
+  --ink: #1c2329;
+  --ink-2: #55616c;
+  --ink-3: #85909a;
+  --page: #f3f5f7;
+  --card: #ffffff;
+  --accent: #0b7f8c;
+  --accent-fg: #0b7f8c;
+  --accent-soft: rgba(11, 127, 140, 0.14);
+  --on-accent: #ffffff;
+  --good: #17804f;
+  --bad: #c0332f;
+
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, "SF Mono", Menlo, "Noto Sans Mono CJK TC", monospace;
+  --sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "PingFang TC", "Noto Sans CJK TC", system-ui, sans-serif;
+  --fs: 13px;      /* 介面字級 */
+  --round: 1;      /* 圓角倍率(0 = 直角) */
+  --tab-w: 200px;  /* 分頁寬度 */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --stage: #14171a;
+    --strip: #1a1e22;
+    --bar: #232830;
+    --field: #171a1f;
+    --hover: rgba(228, 232, 236, 0.09);
+    --press: rgba(228, 232, 236, 0.16);
+    --line: #353c45;
+    --ink: #e4e8ec;
+    --ink-2: #a2adb7;
+    --ink-3: #75808a;
+    --page: #14171a;
+    --card: #1c2025;
+    --accent: #1a7f8c;
+    --accent-fg: #5cc8d5;
+    --accent-soft: rgba(92, 200, 213, 0.16);
+    --good: #4cc38a;
+    --bad: #ff7a73;
+  }
+}

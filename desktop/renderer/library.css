@@ -1,0 +1,180 @@
+/* 索洛夫瀏覽器 — 書籤與歷史紀錄
+ * 網址列裡的星號、工具列的按鈕、側邊面板裡的清單。
+ * 和其他樣式一樣:顏色、圓角、字級全部用變數,會跟著使用者的主題走。 */
+
+html.hide-lib #btn-lib { display: none; }
+
+/* ───────── 網址列裡的星號 ───────── */
+.address { position: relative; }
+.address.has-star #addr { padding-right: calc(var(--ctl) + 4px); }
+.star {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  width: calc(var(--ctl) - 6px);
+  height: calc(var(--ctl) - 6px);
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  color: var(--ink-3);
+}
+.star svg { width: 16px; height: 16px; }
+.star:hover { background: var(--hover); color: var(--ink); }
+.star.on { color: var(--accent-fg); }
+.star.on svg { fill: currentColor; }
+.star:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 1px; }
+
+/* ───────── 面板:書籤 / 歷史紀錄 ───────── */
+.lib { gap: 10px; }
+.lib-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--strip);
+}
+.lib-tabs button {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  height: calc(var(--ctl) - 4px);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+}
+.lib-tabs button:hover { background: var(--hover); color: var(--ink); }
+.lib-tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.lib-tabs button:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 1px; }
+
+.lib-search {
+  flex: none;
+  height: var(--ctl);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  user-select: text;
+  outline: none;
+}
+.lib-search::placeholder { color: var(--ink-3); }
+.lib-search:focus { border-color: var(--accent-fg); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.lib .actions { flex: none; }
+.lib .btn { height: calc(var(--ctl) - 2px); }
+.lib-hint:empty { display: none; }
+
+.lib-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* 分組標題:書籤的資料夾 / 歷史的日期 */
+.lib-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 4px 4px;
+  background: var(--bar);
+  color: var(--ink-2);
+  font-size: calc(var(--fs) - 1px);
+  font-weight: 650;
+}
+
+.lib-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 5px 4px 5px 8px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.lib-item:hover { background: var(--hover); }
+.lib-item:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: -2px; }
+
+/* 網站圖示:有圖用圖,沒有圖(或圖壞了)就用網站名稱的第一個字 */
+.lib-ico {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-fg);
+  font-size: calc(var(--fs) - 1px);
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.lib-ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--field); }
+
+.lib-main { flex: 1; min-width: 0; }
+.lib-title, .lib-url {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lib-title { color: var(--ink); }
+.lib-url { color: var(--ink-3); font-size: calc(var(--fs) - 1.5px); }
+.lib-time {
+  flex: none;
+  color: var(--ink-3);
+  font-size: calc(var(--fs) - 1.5px);
+  font-variant-numeric: tabular-nums;
+}
+.lib-acts { flex: none; display: flex; gap: 1px; }
+.lib-acts .mini { min-width: 26px; height: 26px; color: var(--ink-2); }
+.lib-acts .mini svg { width: 15px; height: 15px; }
+/* 滑鼠移上去或用鍵盤選到時才出現操作鈕,平常清單比較乾淨 */
+.lib-item .lib-acts { display: none; }
+.lib-item:hover .lib-acts, .lib-item:focus-within .lib-acts { display: flex; }
+.lib-item:hover .lib-time, .lib-item:focus-within .lib-time { display: none; }
+.lib-acts .mini.del.armed {
+  padding: 0 8px;
+  background: var(--bad);
+  color: #fff;
+  font-size: calc(var(--fs) - 1.5px);
+  white-space: nowrap;
+}
+
+/* 編輯書籤 */
+.lib-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--field);
+}
+.lib-edit label { display: flex; flex-direction: column; gap: 3px; color: var(--ink-2); font-size: calc(var(--fs) - 1px); }
+.lib-edit input {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bar);
+  color: var(--ink);
+  font: inherit;
+  user-select: text;
+  outline: none;
+}
+.lib-edit input:focus { border-color: var(--accent-fg); box-shadow: 0 0 0 3px var(--accent-soft); }
+.lib-edit .actions { justify-content: flex-end; }

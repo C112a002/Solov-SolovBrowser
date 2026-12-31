@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: http: https:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>索洛夫瀏覽器</title>
+  <!-- 樣式的疊法(後面的蓋過前面的):基本色票 → 使用者的主題 → 介面樣式 → 使用者的自訂 CSS -->
+  <link rel="stylesheet" href="tokens.css">
+  <style id="solov-theme"></style>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="library.css">
+  <link rel="stylesheet" href="ai.css">
+  <link rel="stylesheet" href="dev.css">
+  <style id="solov-user-css"></style>
+  <script src="../lib/keys.js"></script>
+  <script src="../lib/theme.js"></script>
+  <script src="../lib/aiagent.js"></script>
+  <script src="../lib/devtools.js"></script>
+  <script src="boot.js"></script>
+</head>
+<body>
+  <div id="app">
+
+    <!-- 分頁列 -->
+    <div id="tabstrip">
+      <div id="tabs" role="tablist" aria-label="分頁"></div>
+      <button id="btn-newtab" class="icon-btn" type="button" title="新增分頁" aria-label="新增分頁">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+
+    <!-- 工具列 -->
+    <div id="toolbar">
+      <div class="nav">
+        <button id="btn-back" class="icon-btn" type="button" title="上一頁" aria-label="上一頁" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        </button>
+        <button id="btn-forward" class="icon-btn" type="button" title="下一頁" aria-label="下一頁" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button id="btn-reload" class="icon-btn" type="button" title="重新整理" aria-label="重新整理" data-mode="reload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+      </div>
+      <button id="btn-home" class="icon-btn" type="button" title="首頁" aria-label="首頁">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
+      </button>
+
+      <div class="address">
+        <input id="addr" type="text" spellcheck="false" autocomplete="off"
+               placeholder="輸入網址,或直接搜尋" aria-label="網址列">
+        <button id="btn-star" class="star" type="button" title="加入書籤" aria-label="加入書籤" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 17l-5.2 2.65 1-5.8-4.2-4.1 5.8-.85z"/></svg>
+        </button>
+      </div>
+
+      <button id="btn-restore" class="pill" type="button" hidden
+              title="還原並排顯示" aria-label="還原並排顯示">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+        <span>還原並排</span>
+      </button>
+
+      <div class="layouts" role="group" aria-label="畫面配置">
+        <button type="button" data-layout="single" title="單一分頁" aria-label="單一分頁" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/></svg>
+        </button>
+        <button type="button" data-layout="grid" title="自動網格" aria-label="自動網格" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button type="button" data-layout="cols" title="左右並排" aria-label="左右並排" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="7.5" height="14" rx="1.5"/><rect x="13" y="5" width="7.5" height="14" rx="1.5"/></svg>
+        </button>
+        <button type="button" data-layout="rows" title="上下堆疊" aria-label="上下堆疊" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7.5" rx="1.5"/><rect x="4" y="13" width="16" height="7.5" rx="1.5"/></svg>
+        </button>
+      </div>
+
+      <button id="btn-ai" class="ext" type="button" title="AI 助手(Alt+Shift+A)" aria-label="AI 助手" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.6L19 9l-5.2 1.4L12 16l-1.8-5.6L5 9l5.2-1.4z"/><path d="M19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>
+      </button>
+
+      <button id="btn-lib" class="ext" type="button" title="書籤與歷史紀錄" aria-label="書籤與歷史紀錄" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17L12 16.8l-5.5 3.7z"/></svg>
+      </button>
+
+      <button id="btn-ext" class="ext" type="button" title="擴充功能與使用者腳本"
+              aria-label="擴充功能" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>
+        <span id="ext-badge" hidden></span>
+      </button>
+
+      <button id="btn-downloads" class="ext" type="button" title="下載管理(Ctrl+J)" aria-label="下載管理" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+        <span id="downloads-badge" hidden></span>
+      </button>
+
+      <button id="btn-dev" class="ext" type="button" title="開發者工具(Ctrl+Shift+D)" aria-label="開發者工具" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>
+      </button>
+
+      <button id="btn-settings" class="ext" type="button" title="設定" aria-label="設定" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h9.5M17.5 6H21M3 12h2.5M10.5 12H21M3 18h11.5M19.5 18H21"/><circle cx="15" cy="6" r="2.5"/><circle cx="8" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/></svg>
+      </button>
+    </div>
+
+    <!-- 頁面尋找列(Ctrl+F) -->
+    <div id="findbar" hidden>
+      <input id="find-input" type="text" spellcheck="false" autocomplete="off" placeholder="在頁面中尋找" aria-label="在頁面中尋找">
+      <span id="find-count"></span>
+      <button id="find-prev" class="icon-btn" type="button" title="上一個(Shift+Enter)" aria-label="上一個">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+      </button>
+      <button id="find-next" class="icon-btn" type="button" title="下一個(Enter)" aria-label="下一個">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button id="find-close" class="icon-btn" type="button" title="關閉(Esc)" aria-label="關閉尋找列">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <!-- 分頁方塊的外框與標題列(網頁本身是疊在上面的原生檢視) -->
+    <div id="tiles" aria-hidden="true"></div>
+
+    <!-- 側邊面板:擴充功能 / 設定 -->
+    <aside id="panel" hidden aria-label="側邊面板">
+      <header class="panel-head">
+        <div class="titles">
+          <h2 id="panel-title">擴充功能</h2>
+          <p id="panel-sub"></p>
+        </div>
+        <button id="panel-close" class="icon-btn" type="button" title="關閉面板" aria-label="關閉面板">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <section id="view-list" class="panel-body">
+        <div class="ext-store">
+          <h3>Chrome 商店擴充套件</h3>
+          <p class="tip">貼上 Chrome 線上應用程式商店的擴充套件網址或 ID,下載安裝到本瀏覽器。Electron 只支援 chrome.* API 子集,內容腳本型擴充套件多半可用,重度依賴進階 API 的可能無法完整運作。</p>
+          <div class="actions">
+            <input id="ext-input" type="text" spellcheck="false" autocomplete="off"
+              placeholder="https://chromewebstore.google.com/detail/…">
+            <button id="ext-install" class="btn primary" type="button">安裝</button>
+            <button id="ext-store" class="btn" type="button">開啟商店</button>
+          </div>
+          <p id="ext-status" class="tip" role="status"></p>
+          <ul id="ext-list"></ul>
+        </div>
+        <h3 class="scripts-head">使用者腳本</h3>
+        <div class="actions">
+          <button id="btn-add" class="btn primary" type="button">新增腳本</button>
+          <button id="btn-import" class="btn" type="button">匯入 .js 檔</button>
+          <button id="btn-reload-shown" class="btn" type="button" title="重新整理畫面上所有顯示中的分頁">重新整理分頁</button>
+        </div>
+
+        <ul id="script-list"></ul>
+
+        <div id="script-empty" class="empty" hidden>
+          <p>還沒有腳本。</p>
+          <p>按「新增腳本」貼上你的 JavaScript,啟用後會立刻套用到畫面上所有顯示中的分頁。</p>
+        </div>
+
+        <p class="tip">停用腳本不會還原已經被改過的頁面,重新整理分頁即可恢復原狀。在任一分頁按 F12 可以看到腳本的 console 輸出。</p>
+      </section>
+
+      <section id="view-edit" class="panel-body" hidden>
+        <label class="field">
+          <span>名稱</span>
+          <input id="edit-name" type="text" maxlength="120" spellcheck="false" placeholder="例如:隱藏頁面上的廣告區塊">
+        </label>
+        <label class="field">
+          <span>只在這些網址執行(留空 = 畫面上所有分頁)</span>
+          <input id="edit-match" type="text" maxlength="2000" spellcheck="false" autocomplete="off"
+                 placeholder="例如:youtube.com, https://*.example.com/*, !example.com/login*">
+          <small>以逗號分隔,開頭加 ! 代表排除。</small>
+        </label>
+        <label class="field grow">
+          <span>程式碼</span>
+          <textarea id="edit-code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea>
+        </label>
+        <p class="tip">在 async 函式中執行,可用 await 與 return。Ctrl+S 儲存。</p>
+        <div class="actions end">
+          <button id="edit-cancel" class="btn" type="button">取消</button>
+          <button id="edit-save" class="btn primary" type="button">儲存</button>
+        </div>
+      </section>
+
+      <section id="view-library" class="panel-body lib" hidden>
+        <div id="lib-tabs" class="lib-tabs" role="tablist" aria-label="書籤與歷史紀錄">
+          <button type="button" role="tab" data-mode="bookmarks" aria-selected="false">書籤</button>
+          <button type="button" role="tab" data-mode="history" aria-selected="false">歷史紀錄</button>
+        </div>
+        <input id="lib-search" class="lib-search" type="search" spellcheck="false" autocomplete="off"
+               placeholder="搜尋標題或網址" aria-label="搜尋">
+        <div id="lib-actions-bookmarks" class="actions">
+          <button id="lib-import" class="btn" type="button" title="匯入 Chrome、Edge、Firefox 匯出的書籤 HTML 檔">匯入…</button>
+          <button id="lib-export" class="btn" type="button" title="匯出成所有瀏覽器都讀得懂的書籤 HTML 檔">匯出…</button>
+        </div>
+        <div id="lib-actions-history" class="actions">
+          <button id="lib-clear-today" class="btn" type="button">清除今天</button>
+          <button id="lib-clear-all" class="btn" type="button">清除全部</button>
+        </div>
+        <p id="lib-hint" class="tip"></p>
+        <ul id="lib-list" class="lib-list"></ul>
+        <div id="lib-empty" class="empty" hidden></div>
+      </section>
+
+      <section id="view-ai" class="panel-body ai" hidden></section>
+
+      <section id="view-downloads" class="panel-body downloads" hidden></section>
+
+      <section id="view-dev" class="panel-body dev" hidden></section>
+
+      <section id="view-settings" class="settings" hidden>
+        <div id="settings-tabs" role="tablist" aria-label="設定類別"></div>
+        <div id="settings-body"></div>
+      </section>
+
+      <footer id="panel-note" role="status" aria-live="polite"></footer>
+    </aside>
+  </div>
+
+  <script src="settings-ui.js"></script>
+  <script src="library-ui.js"></script>
+  <script src="ai-ui.js"></script>
+  <script src="dev-ui.js"></script>
+  <script src="ext-ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

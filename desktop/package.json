@@ -1,0 +1,63 @@
+{
+  "name": "solov-browser",
+  "productName": "SolovBrowser",
+  "version": "1.10.0",
+  "description": "Solov Browser (索洛夫瀏覽器) - show many tabs side by side in one window (native WebContentsView, not iframes), with a built-in user-script panel and a deeply customizable look, layout, search engines, new-tab page and shortcuts.",
+  "main": "main.js",
+  "author": "Solov",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "safe": "electron . --safe-mode",
+    "test": "node test/unit.test.js && node test/settings.test.js && node test/library.test.js && node test/headless.test.js && node test/aiagent.test.js && node test/devtools.test.js && node test/tor.test.js && node test/extensions.test.js && node test/reader.test.js && node test/main.smoke.test.js && node test/library.smoke.test.js && node test/headless.smoke.test.js && node test/ai.smoke.test.js && node test/dev.smoke.test.js && node test/tor.smoke.test.js && node test/restore.smoke.test.js",
+    "dist": "electron-builder --win portable --x64",
+    "pack": "electron-packager . SolovBrowser --platform=win32 --arch=x64 --out=dist-packager --overwrite --icon=build/icon.ico --ignore=dist --ignore=dist-packager --ignore=test --ignore=build"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.0",
+    "electron": "^44.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "local.solov.browser",
+    "productName": "SolovBrowser",
+    "copyright": "Solov",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload-ui.js",
+      "preload-tab.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "SolovBrowser.exe"
+    },
+    "extraResources": [
+      {
+        "from": "tor",
+        "to": "tor"
+      }
+    ]
+  }
+}

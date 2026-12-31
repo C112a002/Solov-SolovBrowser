@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: http: https:; media-src 'self' file: http: https:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新分頁</title>
+  <!-- 樣式的疊法(後面的蓋過前面的):基本色票 → 使用者的主題 → 頁面樣式 → 使用者的自訂 CSS -->
+  <link rel="stylesheet" href="tokens.css">
+  <style id="solov-theme"></style>
+  <link rel="stylesheet" href="newtab.css">
+  <style id="solov-user-css"></style>
+  <script src="newtab-boot.js"></script>
+</head>
+<body>
+  <div id="bg" aria-hidden="true"></div>
+
+  <main id="main">
+    <section id="clock" class="clock" hidden aria-label="目前時間">
+      <div id="time" class="time"></div>
+      <div id="date" class="date"></div>
+    </section>
+
+    <header id="head" class="head">
+      <h1 id="title"></h1>
+      <p id="subtitle" class="lead"></p>
+    </header>
+
+    <form id="search" class="search" autocomplete="off" hidden>
+      <input id="q" type="text" spellcheck="false" placeholder="搜尋,或輸入網址" aria-label="搜尋或輸入網址">
+      <div id="kw" class="kw" hidden></div>
+    </form>
+
+    <ul id="links" class="links" hidden></ul>
+
+    <section id="tips" class="tips" hidden>
+      <h2>快速上手</h2>
+      <ul id="tip-list"></ul>
+    </section>
+  </main>
+
+  <button id="customize" class="customize" type="button" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h9.5M17.5 6H21M3 12h2.5M10.5 12H21M3 18h11.5M19.5 18H21"/><circle cx="15" cy="6" r="2.5"/><circle cx="8" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/></svg>
+    <span>自訂這個頁面</span>
+  </button>
+
+  <script src="../lib/theme.js"></script>
+  <script src="../lib/urlutil.js"></script>
+  <script src="newtab.js"></script>
+</body>
+</html>

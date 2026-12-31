@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-packager/
+*.deb
+*.o
+*.zip
+desktop/tor/tor.exe
+ios/pkg/
+ios/stubs/
+.DS_Store

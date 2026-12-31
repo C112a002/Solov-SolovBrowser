@@ -1,0 +1,115 @@
+/* 索洛夫瀏覽器 — 下載管理 / 開發者工具 / 頁面尋找列 */
+
+html.hide-downloads #btn-downloads { display: none; }
+html.hide-dev #btn-dev { display: none; }
+#downloads-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+#btn-downloads { position: relative; }
+
+/* 頁面尋找列:在工具列下方一列,主程序會把網頁區域往下推 */
+#findbar {
+  position: absolute;
+  top: calc(var(--tab-h) + var(--bar-h));
+  left: 0;
+  right: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--strip);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+  z-index: 5;
+}
+#findbar[hidden] { display: none; }
+#find-input {
+  flex: 0 1 320px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 8px);
+  padding: 5px 8px;
+}
+#find-count { color: var(--ink-3); font-size: 12px; min-width: 64px; }
+
+/* 下載管理 */
+.dl-list { display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.dl-item {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+.dl-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dl-name { font-weight: 600; word-break: break-all; }
+.dl-meta { color: var(--ink-2); font-size: 12px; }
+.dl-url { color: var(--ink-3); font-size: 11px; word-break: break-all; }
+.dl-bar { height: 5px; border-radius: 3px; background: var(--strip); overflow: hidden; }
+.dl-bar i { display: block; height: 100%; background: var(--accent); }
+.dl-acts { display: flex; flex-direction: column; gap: 6px; flex: none; }
+
+/* 開發者工具 */
+.dev-tabs button { padding: 5px 2px; font-size: 12px; }
+.dev-label { color: var(--ink-2); font-size: 12px; align-self: center; }
+.dev-info, .dev-pick { display: flex; flex-direction: column; gap: 3px; }
+.dev-row { display: flex; gap: 8px; font-size: 12px; }
+.dev-k { flex: 0 0 104px; color: var(--ink-3); }
+.dev-v { flex: 1; min-width: 0; word-break: break-all; font-family: var(--mono, monospace); }
+.dev-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  min-height: 80px;
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+}
+.dev-log-row { display: flex; gap: 6px; padding: 2px 4px; border-radius: 4px; }
+.dev-log-row.lvl2 { background: rgba(217, 164, 0, .14); }
+.dev-log-row.lvl3 { background: rgba(192, 51, 47, .14); }
+.dev-time { flex: none; color: var(--ink-3); }
+.dev-lvl { flex: none; min-width: 44px; color: var(--ink-2); }
+.dev-msg { flex: 1; min-width: 0; word-break: break-all; white-space: pre-wrap; }
+.dev-eval {
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  resize: vertical;
+}
+.dev-out {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 8px);
+  background: var(--field);
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow: auto;
+  min-height: 40px;
+}
+.dev-tools .btn { padding: 4px 8px; font-size: 12px; }
+.dev select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 8px);
+  padding: 5px 6px;
+}

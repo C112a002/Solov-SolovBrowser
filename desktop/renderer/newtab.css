@@ -1,0 +1,206 @@
+/* 索洛夫瀏覽器 — 內建新分頁頁面
+ * 顏色、字型、字級、圓角倍率都來自 tokens.css 的變數,使用者在設定裡改了主題,
+ * 這個頁面會跟著變;背景(預設 / 純色 / 圖片)由 newtab.js 依設定加上 .bg-color / .bg-image。 */
+
+:root { color-scheme: light dark; }
+
+* { box-sizing: border-box; }
+html { height: 100%; background: var(--page); }
+body {
+  min-height: 100%;
+  margin: 0;
+  padding: 32px 24px 64px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font: calc(var(--fs) + 1px)/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ───────── 背景 ─────────
+ * 兩種主題:原本的「瀏覽器配色」(預設 / 純色 / 圖片),以及「自訂主題」(.theme-custom:
+ * 深色毛玻璃,背景是內建的暈染 .bg-aurora,或使用者換上的圖片 / 影片)。 */
+#bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--page); }
+/* 自訂主題的內建背景:深紫底,左上琥珀、右側靛藍的柔光,四角壓暗 */
+body.bg-aurora #bg {
+  background:
+    radial-gradient(ellipse 52% 58% at 18% 30%, #6c5a46 0%, rgba(108, 90, 70, 0) 72%),
+    radial-gradient(ellipse 40% 40% at 6% 65%, #4c3b3a 0%, rgba(76, 59, 58, 0) 75%),
+    radial-gradient(ellipse 48% 62% at 90% 66%, #3f4c76 0%, rgba(63, 76, 118, 0) 72%),
+    radial-gradient(ellipse 45% 30% at 78% 100%, #55506f 0%, rgba(85, 80, 111, 0) 75%),
+    radial-gradient(ellipse 60% 35% at 5% 100%, #301830 0%, rgba(48, 24, 48, 0) 75%),
+    linear-gradient(180deg, #3d2a3c 0%, #3e3350 55%, #38203a 100%);
+}
+/* 自訂主題的圖片 / 影片背景:蓋滿畫面,上面再壓一層暗化 */
+body.bg-video #bg { background: #14101a; }
+#bg video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+body.bg-video #bg::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, var(--nt-dim, 0.25)); }
+body.bg-color #bg { background: var(--nt-bg); }
+body.bg-image #bg {
+  background-color: var(--nt-bg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+body.bg-image #bg::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, var(--nt-dim, 0.25)); }
+
+/* 自訂背景時,文字與卡片的顏色要跟著底色深淺走(tone-dark = 深色底,用淺色字) */
+body.tone-dark {
+  color-scheme: dark;
+  --ink: #f1f4f6;
+  --ink-2: rgba(241, 244, 246, 0.78);
+  --ink-3: rgba(241, 244, 246, 0.58);
+  --card: rgba(255, 255, 255, 0.1);
+  --field: rgba(255, 255, 255, 0.13);
+  --line: rgba(255, 255, 255, 0.22);
+}
+body.tone-light {
+  color-scheme: light;
+  --ink: #1c2329;
+  --ink-2: rgba(28, 35, 41, 0.74);
+  --ink-3: rgba(28, 35, 41, 0.54);
+  --card: rgba(255, 255, 255, 0.7);
+  --field: rgba(255, 255, 255, 0.82);
+  --line: rgba(0, 0, 0, 0.14);
+}
+/* 圖片 / 影片 / 自訂主題:文字加一點陰影、卡片加毛玻璃,什麼背景都讀得清楚 */
+body.bg-image .head, body.bg-image .clock, body.glass .head, body.glass .clock { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5); }
+body.bg-image #q, body.bg-image .links a, body.bg-image .tips, body.bg-image .kw button, body.bg-image .customize,
+body.glass #q, body.glass .links a, body.glass .tips, body.glass .kw button, body.glass .customize {
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+
+main { position: relative; width: min(640px, 100%); }
+
+/* ───────── 時鐘 / 標題 ───────── */
+.clock { margin: 0 0 20px; text-align: center; }
+.time { font-size: clamp(40px, 9vw, 64px); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; line-height: 1.1; }
+.date { margin-top: 4px; color: var(--ink-2); }
+
+.head { margin: 0 0 22px; text-align: center; }
+h1 { margin: 0 0 4px; font-size: clamp(22px, 4.6vw, 30px); font-weight: 650; letter-spacing: 0.01em; }
+.lead { margin: 0; color: var(--ink-2); }
+
+/* ───────── 搜尋 ───────── */
+.search { margin: 0 0 20px; }
+#q {
+  width: 100%;
+  height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: calc(23px * var(--round));
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+#q::placeholder { color: var(--ink-3); }
+#q:focus { border-color: var(--accent-fg); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.kw { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.kw button {
+  all: unset;
+  box-sizing: border-box;
+  padding: 1px 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(12px * var(--round));
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: calc(var(--fs) - 1px);
+}
+.kw button:hover { border-color: var(--accent-fg); color: var(--ink); }
+
+/* ───────── 快速連結 ───────── */
+.links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: calc(12px * var(--round));
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.links a:hover { border-color: var(--accent-fg); transform: translateY(-1px); }
+.links .ico {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: calc(9px * var(--round));
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.links .meta { min-width: 0; }
+.links b, .links small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.links b { font-weight: 600; }
+.links small { color: var(--ink-3); font-size: calc(var(--fs) - 1px); }
+
+/* ───────── 提示 ───────── */
+.tips {
+  margin: 0 0 8px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: calc(12px * var(--round));
+  background: var(--card);
+}
+.tips h2 { margin: 0 0 6px; color: var(--ink-2); font-size: var(--fs); font-weight: 650; }
+.tips ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.tips li { margin: 4px 0; }
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: calc(5px * var(--round));
+  background: var(--field);
+  color: var(--ink);
+  font: calc(var(--fs) - 1px) var(--mono);
+}
+
+/* ───────── 右下角的「自訂這個頁面」 ───────── */
+.customize {
+  position: fixed;
+  right: 14px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(15px * var(--round));
+  background: var(--card);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: calc(var(--fs) - 1px);
+  opacity: 0.85;
+}
+.customize:hover { border-color: var(--accent-fg); color: var(--ink); opacity: 1; }
+.customize svg { width: 15px; height: 15px; }
+
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+@media (max-width: 520px) {
+  body { padding: 20px 14px 56px; }
+  .links { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .links a { transition: none; }
+  .links a:hover { transform: none; }
+}
