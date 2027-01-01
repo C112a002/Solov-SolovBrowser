@@ -1,7 +1,7 @@
 {
   "name": "solov-browser",
   "productName": "SolovBrowser",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "Solov Browser (索洛夫瀏覽器) - show many tabs side by side in one window (native WebContentsView, not iframes), with a built-in user-script panel and a deeply customizable look, layout, search engines, new-tab page and shortcuts.",
   "main": "main.js",
   "author": "Solov",

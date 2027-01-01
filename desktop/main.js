@@ -178,8 +178,12 @@ function uaForUrl(url) {
 }
 
 /** 清除 Google 登入網域的 Cookie(被拒絕登入時留下的狀態可能讓拒絕一直重演) */
-async function clearGoogleAuthCookies() {
-  const ses = session.defaultSession;
+const incognitoSession = () => {
+  try { return session.fromPartition('incognito'); } catch (_) { return null; }
+};
+const browsingSessions = () => [session.defaultSession, incognitoSession()].filter(Boolean);
+
+async function clearGoogleAuthCookies(ses = session.defaultSession) {
   if (!ses.cookies || typeof ses.cookies.get !== 'function') return;
   for (const host of UserAgent.GOOGLE_SIGNIN_HOSTS) {
     const cookies = await ses.cookies.get({ domain: host }).catch(() => []);
@@ -324,10 +328,12 @@ function applyUserAgent() {
   const ua = currentUserAgent();
   const langs = settings.browsing.acceptLanguages;
   app.userAgentFallback = ua;
-  const ses = session.defaultSession;
-  // 沒指定語言時不傳第二個參數,Electron 會還原成系統語言的預設值
-  if (langs) tryCall(ses, 'setUserAgent', ua, langs);
-  else tryCall(ses, 'setUserAgent', ua);
+  // 一般與無痕 session 都要套,否則無痕分頁的語言/UA 與設定不一致
+  for (const ses of browsingSessions()) {
+    // 沒指定語言時不傳第二個參數,Electron 會還原成系統語言的預設值
+    if (langs) tryCall(ses, 'setUserAgent', ua, langs);
+    else tryCall(ses, 'setUserAgent', ua);
+  }
   // 已開啟的分頁各自依目前網址決定(停在 Google 登入頁的分頁要用 Electron 原生 UA)
   for (const t of tabs) { t.ua = ''; syncTabUserAgent(t); }
 }
@@ -525,6 +531,7 @@ const PERMISSION_ASK = {
   'display-capture': '擷取你的螢幕畫面',
 };
 const permissionMemory = new Map(); // "host|permission" → boolean(只在本次執行期間記住)
+const incognitoPermissionMemory = new Map(); // 無痕權限決定獨立記,最後一個無痕分頁關閉時清除,不與一般分頁互通
 const permissionPending = new Map();
 
 function hostOf(url) {
@@ -538,7 +545,8 @@ function hostOf(url) {
 /** 設定裡每種權限的處理方式:ask(每次詢問,同一個網站只問一次)/ allow / block */
 const permissionPolicy = (permission) => settings.browsing.permissions[permission] || 'ask';
 
-function setupPermissions(ses) {
+function setupPermissions(ses, memory = permissionMemory) {
+  if (!ses) return;
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
     if (PERMISSION_ALLOW.has(permission)) return callback(true);
     const what = PERMISSION_ASK[permission];
@@ -551,7 +559,7 @@ function setupPermissions(ses) {
 
     const host = hostOf((details && details.requestingUrl) || (wc && wc.getURL()) || '') || '此網站';
     const key = `${host}|${permission}`;
-    if (permissionMemory.has(key)) return callback(permissionMemory.get(key));
+    if (memory.has(key)) return callback(memory.get(key));
 
     let pending = permissionPending.get(key);
     if (!pending) {
@@ -570,7 +578,7 @@ function setupPermissions(ses) {
       permissionPending.set(key, pending);
     }
     pending.then((allowed) => {
-      permissionMemory.set(key, allowed);
+      memory.set(key, allowed);
       callback(allowed);
     });
     return undefined;
@@ -582,7 +590,7 @@ function setupPermissions(ses) {
     const policy = permissionPolicy(permission);
     if (policy === 'allow') return true;
     if (policy === 'block') return false;
-    return permissionMemory.get(`${hostOf(requestingOrigin)}|${permission}`) === true;
+    return memory.get(`${hostOf(requestingOrigin)}|${permission}`) === true;
   });
 }
 
@@ -878,7 +886,7 @@ function closeTab(id) {
   if (index < 0) return;
   const tab = tabs[index];
 
-  if (!tab.incognito && !tab.internal && tab.url) {
+  if (!tab.incognito && !tab.internal && /^(https?|file):/i.test(tab.url || '')) {
     closedTabs.push({ url: tab.url, shown: tab.shown });
     if (closedTabs.length > 20) closedTabs.shift();
   }
@@ -889,6 +897,7 @@ function closeTab(id) {
       const ses = session.fromPartition('incognito');
       ses.clearStorageData().catch(() => {});
       ses.clearCache().catch(() => {});
+      incognitoPermissionMemory.clear();
     } catch (_) { /* ignore */ }
   }
   clearInterval(tab.refreshTimer);
@@ -1630,13 +1639,14 @@ function setTorState(patch) {
 /** 依目前設定把 PAC 代理套到 session;.onion 永遠指向 SOCKS,就算 Tor 還沒起來也不會直連洩漏 */
 function applyTorProxy() {
   const t = settings.browsing.tor;
-  const ses = session.defaultSession;
-  if (!ses || typeof ses.setProxy !== 'function') return Promise.resolve();
-  if (!t.enabled) return Promise.resolve(ses.setProxy({ mode: 'direct' })).catch(() => {});
   const socks = torState.socks || torConfiguredSocks();
-  return Promise.resolve(ses.setProxy({
-    pacScript: Tor.pacDataUrl(socks.host, socks.port, t.allTraffic),
-  })).catch(() => {});
+  const config = t.enabled
+    ? { pacScript: Tor.pacDataUrl(socks.host, socks.port, t.allTraffic) }
+    : { mode: 'direct' };
+  // 無痕 session 也必須套同一份 PAC,否則無痕分頁開 .onion 會直連、DNS 洩漏
+  return Promise.all(browsingSessions()
+    .filter((ses) => ses && typeof ses.setProxy === 'function')
+    .map((ses) => Promise.resolve(ses.setProxy(config)).catch(() => {})));
 }
 
 /** 還沒實際連上前,PAC 先指向的位址(依模式推測) */
@@ -1833,8 +1843,15 @@ function pushDevEvent(payload) {
   if (uiAlive()) win.webContents.send('dev:event', payload);
 }
 
+const hookedSessions = new WeakSet();
 function setupSessionHooks() {
-  const ses = session.defaultSession;
+  setupSessionHooksFor(session.defaultSession, false);
+  setupSessionHooksFor(incognitoSession(), true);
+}
+
+function setupSessionHooksFor(ses, incognito) {
+  if (!ses || hookedSessions.has(ses)) return;
+  hookedSessions.add(ses);
 
   // 下載:跳出另存新檔,同時記錄到下載管理面板(進度 / 完成 / 取消)
   tryCall(ses, 'on', 'will-download', (event, item) => {
@@ -1849,8 +1866,11 @@ function setupSessionHooks() {
       startedAt: Date.now(),
       item,
     };
-    downloads.unshift(entry);
-    downloads = downloads.slice(0, 100);
+    // 無痕下載照樣跳另存新檔,但不進下載清單(關閉無痕後不留檔名/網址)
+    if (!incognito) {
+      downloads.unshift(entry);
+      downloads = downloads.slice(0, 100);
+    }
     item.on('updated', (_e, state) => {
       entry.state = state === 'interrupted' ? 'interrupted' : 'progressing';
       entry.received = item.getReceivedBytes();
@@ -1902,6 +1922,7 @@ function setupSessionHooks() {
       callback({});
     });
     const finish = (details, error) => {
+      if (incognito) { requestStartedAt.delete(details.id); return; } // 無痕請求不進網路記錄
       const started = requestStartedAt.get(details.id);
       requestStartedAt.delete(details.id);
       networkLogs.unshift({
@@ -2031,7 +2052,7 @@ async function devClearSiteData() {
     detail: '這個網站會被登出,其他網站不受影響。',
   });
   if (r.response !== 0) return { canceled: true };
-  const ses = session.defaultSession;
+  const ses = (t.wc && t.wc.session) || session.defaultSession; // 無痕分頁清無痕 session,不要清到一般分頁
   await Promise.resolve(tryCall(ses, 'clearStorageData', { origin })).catch(() => {});
   const host = new URL(origin).hostname;
   if (ses.cookies && typeof ses.cookies.get === 'function') {
@@ -2211,7 +2232,7 @@ const ACTION_RUN = {
   'tab.closeOthers': () => { tabs.filter((t) => t.id !== activeId).forEach((t) => closeTab(t.id)); },
   'tab.duplicate': () => {
     const t = activeTab();
-    if (t && !t.internal && t.url) createTab(t.url, { afterId: t.id });
+    if (t && !t.internal && t.url) createTab(t.url, { afterId: t.id, incognito: t.incognito });
   },
   'tab.next': () => cycleTab(1),
   'tab.prev': () => cycleTab(-1),
@@ -2350,7 +2371,7 @@ function showTabMenu(id) {
     {
       label: '複製分頁',
       enabled: !tab.internal && !!tab.url,
-      click: () => createTab(tab.url, { afterId: id }),
+      click: () => createTab(tab.url, { afterId: id, incognito: tab.incognito }),
     },
     {
       label: '複製網址',
@@ -2385,7 +2406,7 @@ function showPageContextMenu(tab, params) {
 
   if (params.linkURL) {
     tpl.push(
-      { label: '在新分頁開啟連結', click: () => createTab(params.linkURL, { afterId: tab.id }) },
+      { label: '在新分頁開啟連結', click: () => createTab(params.linkURL, { afterId: tab.id, incognito: tab.incognito }) },
       { label: '複製連結網址', click: () => copyText(params.linkURL) },
       {
         label: '將連結加入書籤',
@@ -2397,7 +2418,7 @@ function showPageContextMenu(tab, params) {
   }
   if (params.mediaType === 'image' && params.srcURL) {
     tpl.push(
-      { label: '在新分頁開啟圖片', click: () => createTab(params.srcURL, { afterId: tab.id }) },
+      { label: '在新分頁開啟圖片', click: () => createTab(params.srcURL, { afterId: tab.id, incognito: tab.incognito }) },
       { label: '另存圖片…', click: () => wc.downloadURL(params.srcURL) },
       { label: '複製圖片網址', click: () => copyText(params.srcURL) },
       { type: 'separator' },
@@ -2421,7 +2442,7 @@ function showPageContextMenu(tab, params) {
       { label: '複製', click: () => wc.copy() },
       {
         label: `搜尋「${short}」`,
-        click: () => createTab(buildSearchUrl(Settings.searchTemplate(settings), text), { afterId: tab.id }),
+        click: () => createTab(buildSearchUrl(Settings.searchTemplate(settings), text), { afterId: tab.id, incognito: tab.incognito }),
       },
       { type: 'separator' },
     );
@@ -2448,7 +2469,7 @@ function wireTab(tab) {
   // window.open / target=_blank / Ctrl+點擊 → 一律開成本瀏覽器的新分頁
   wc.setWindowOpenHandler(({ url, disposition }) => {
     if (/^(https?|file):/i.test(url)) {
-      createTab(url, { activate: disposition !== 'background-tab', afterId: tab.id });
+      createTab(url, { activate: disposition !== 'background-tab', afterId: tab.id, incognito: tab.incognito });
     } else if (/^(mailto|tel):/i.test(url)) {
       shell.openExternal(url).catch(() => {});
     }
@@ -2534,7 +2555,7 @@ function wireTab(tab) {
     // Cookie 再重新載入登入頁(每個分頁只做一次,避免無限迴圈)
     if (UserAgent.isGoogleRejectedUrl(url) && !tab.googleRejectedCleared && !settings.browsing.userAgent) {
       tab.googleRejectedCleared = true;
-      clearGoogleAuthCookies().then(() => {
+      clearGoogleAuthCookies(wc.session).then(() => {
         if (alive(wc)) wc.loadURL('https://accounts.google.com/').catch(() => {});
       }).catch(() => {});
     }
@@ -3358,7 +3379,7 @@ function registerIpc() {
   onUI('dev:view-source', () => {
     const t = activeTab();
     if (t && alive(t.wc) && /^https?:/i.test(t.wc.getURL())) {
-      createTab('view-source:' + t.wc.getURL(), { afterId: t.id });
+      createTab('view-source:' + t.wc.getURL(), { afterId: t.id, incognito: t.incognito });
     }
   });
   handleUI('ai:models', async (which) => {
@@ -3791,6 +3812,7 @@ async function start() {
   tryCall(nativeTheme, 'on', 'updated', applyWindowBackground); // 主題是「跟隨系統」時,系統切換深淺色後底色也要跟著換
   applyUserAgent();
   setupPermissions(session.defaultSession);
+  setupPermissions(incognitoSession(), incognitoPermissionMemory);
   setupMenu();
   registerIpc();
   // 先等已安裝擴充套件載入完再開視窗/還原分頁:面板第一次顯示就是正確狀態,
